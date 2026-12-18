@@ -4,11 +4,18 @@
 
 RoboSmith studies **agentic simulation**: how AI agents can build interactive worlds, check whether they predict the consequences of new actions, and adapt them for robot learning. Each study should leave a model, test actions, reference outcomes and evidence of where the model fails.
 
-## Current study: learning from failure
+## Roadmap
+
+- **v0.2 · Foundation framework**: Build and modify environments on Genesis + hipRT, inspect action effects, define tasks, rescore trajectories offline and connect external agents. A drawer example will demonstrate the full workflow using Eden scenes and controllers.
+- **v0.3 · Agentic Environment Generation**: Agents will generate environments and tasks for a learning need, screen candidates using the framework and refine them from execution feedback.
+
+**This development version checks scene descriptions and measures joint travel only.** The runtime comes first. See the [architecture and release criteria](docs/architecture.md) for the full sequence.
+
+## Research question: learning from failure
 
 If a robot misses a drawer handle and keeps pulling, can targeted practice help it recover in an unfamiliar kitchen? We plan to compare first-attempt success on unseen scenes against hand-written tasks and random variations at equal total compute cost.
 
-The [study design](docs/design.md) starts with one drawer in Eden’s RoboCasa365 kitchen. Eden supplies the scene; Fast-RUA is the intended agent. **This development version checks the scene description and measures joint travel only.** No robot rollout or training result is claimed.
+The [study design](docs/design.md) uses a RoboCasa365 kitchen as the first application, with Fast-RUA as the intended agent.
 
 ## Run the first check
 
