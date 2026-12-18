@@ -4,11 +4,27 @@
 
 RoboSmith studies **agentic simulation**: how AI agents can build interactive worlds, check whether they predict the consequences of new actions, and adapt them for robot learning. Each study should leave a model, test actions, reference outcomes and evidence of where the model fails.
 
-## Current study: learning from failure
+## Roadmap
 
-If a robot misses a drawer handle and keeps pulling, can targeted practice help it recover in an unfamiliar kitchen? We plan to compare first-attempt success on unseen scenes against hand-written tasks and random variations at equal total compute cost.
+- **v0.2 · Foundation framework**: Reuse Eden scenes, controllers and recording on Genesis + hipRT. Compare held-out actions against an independent reference, identify conditions where simulation mispredicts success or failure, and rescore trajectories offline.
+- **v0.3 · Agentic Environment Generation**: Agents will generate environments and tasks for a learning need, check candidates for their intended use, document what was verified and refine practice from execution feedback.
 
-The [study design](docs/design.md) starts with one drawer in Eden’s RoboCasa365 kitchen. Eden supplies the scene; Fast-RUA is the intended agent. **This development version checks the scene description and measures joint travel only.** No robot rollout or training result is claimed.
+**This development version checks scene descriptions and measures joint travel only.** The runtime comes first. See the [architecture and release criteria](docs/architecture.md) for the full sequence.
+
+## What each release delivers
+
+- **Framework**: An installable Python package to build, modify, run and check environments.
+- **Agents**: Tools, skills and workflows for existing coding agents.
+- **Environments**: Versioned, runnable environments and tasks with reference actions, scoring evidence and known limitations.
+- **Research**: Reproducible baselines, evaluation protocols and reports. When a paper is available, link it to the corresponding release and reproduction package.
+
+[Release criteria](docs/acceptance.md)
+
+## Research question: learning from failure
+
+If a robot misses a drawer handle and keeps pulling, can targeted practice help it recover in an unfamiliar kitchen? When simulation sometimes predicts success for a missed grasp, is extra screening worth the cost?
+
+The [study design](docs/design.md) uses a RoboCasa365 kitchen as the first application, with Fast-RUA as the intended agent. See [related work and reuse options](docs/related-work.md) for existing implementations and research baselines.
 
 ## Run the first check
 
