@@ -6,19 +6,15 @@ body:
   - type: textarea
     attributes:
       label: Problem
-      description: What data-generation workflow fails or is missing today? Include evidence, not only a preferred solution.
+      description: Which interaction cannot be modeled or tested today? Include evidence.
     validations:
       required: true
   - type: dropdown
     attributes:
       label: Proposed layer
       options:
-        - Assets
-        - Scene and task authoring (CAP)
-        - Grasp
-        - Motion and execution
-        - Rollout and data export
-        - Runtime images
+        - Scene and interaction
+        - Evaluation and evidence
         - Unsure
     validations:
       required: true
@@ -37,7 +33,7 @@ body:
   - type: textarea
     attributes:
       label: Compatibility
-      description: Affected CAP API, asset metadata, scenario files, LeRobot layout, or dependencies
+      description: Affected interfaces, evidence formats or dependencies
   - type: checkboxes
     attributes:
       label: Scope

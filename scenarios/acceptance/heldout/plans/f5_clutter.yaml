@@ -1,4 +1,0 @@
-name: acc_f5_clutter
-steps:
-  - pick: die
-  - place: {target: mat.top}

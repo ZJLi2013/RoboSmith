@@ -4,12 +4,8 @@
 
 ## Layer
 
-- [ ] Assets
-- [ ] Scene and task authoring (CAP)
-- [ ] Grasp
-- [ ] Motion and execution
-- [ ] Rollout and data export
-- [ ] Runtime images
+- [ ] Scene and interaction
+- [ ] Evaluation and evidence
 - [ ] Documentation only
 
 ## Evidence
@@ -22,7 +18,7 @@ python -m pytest tests -q
 
 ## Compatibility
 
-<!-- CAP API, asset metadata, scenario, LeRobot layout, or dependency changes; or "None". -->
+<!-- Interfaces, evidence formats, or dependency changes; or "None". -->
 
 ## AI use
 
@@ -34,7 +30,7 @@ python -m pytest tests -q
 
 - [ ] The replaced path was removed.
 - [ ] CHANGELOG is updated for user-facing changes.
-- [ ] New assets have a `provenance.json` with a redistributable license.
+- [ ] External assets have a documented source, revision and license.
 - [ ] No credentials, hostnames, personal paths, generated assets, rollout output, or local agent state.
 - [ ] AI use is disclosed according to `AI_POLICY.md`.
 - [ ] I can explain and maintain this change without relying on an AI transcript.

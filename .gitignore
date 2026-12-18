@@ -1,19 +1,6 @@
-__pycache__
-
-# Local experiment scratchpad (not tracked)
-exp.md
+__pycache__/
+.pytest_cache/
+.venv/
+dist/
 output/
-workshop/
-# Asset build files come from the package: python -m robotsmith.assets.fetch
-assets/*/*
-!assets/*/asset.json
-!assets/*/checks.jsonl
-!assets/*/provenance.json
-!assets/*/model.py
-!assets/*/generation.json
-!assets/*/reference.png
-# The acceptance fixtures are not in the package yet; their URDFs stay in git until they are published.
-!assets/mat_01/model.urdf
-!assets/wall_01/model.urdf
-!assets/wall_02/model.urdf
-!assets/cage_01/model.urdf
+.env

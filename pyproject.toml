@@ -4,26 +4,11 @@ build-backend = "hatchling.build"
 
 [project]
 name = "robotsmith"
-version = "0.1.0"
-description = "Evaluate agentic robots and VLAs in a simulated twin of a real scene, on AMD ROCm"
+version = "0.2.0.dev0"
+description = "Build and test interactive simulations for robot learning"
 requires-python = ">=3.10"
-dependencies = [
-    "trimesh>=4.0",
-    "numpy>=1.24",
-    "scipy>=1.10",
-    "pyyaml>=6.0",
-    "jsonschema>=4.0",
-]
+readme = "README.md"
+license = "Apache-2.0"
 
 [project.optional-dependencies]
-sim = ["torch>=2.0"]
-genesis = ["genesis-world==1.4.6"]
-lerobot = ["lerobot"]
-dev = ["pytest>=8.0"]
-eval = [
-    "inspect-robots @ git+https://github.com/robocurve/inspect-robots@772019598e42ccc7921a043dee3a2ea2692020ea",
-    "inspect-robots-agent @ git+https://github.com/robocurve/inspect-robots@772019598e42ccc7921a043dee3a2ea2692020ea#subdirectory=plugins/inspect-robots-agent",
-]
-
-[tool.hatch.metadata]
-allow-direct-references = true
+dev = ["pytest>=8"]

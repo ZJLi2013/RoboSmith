@@ -4,6 +4,12 @@ All notable user-facing changes are documented here. This project follows Semant
 
 ## [Unreleased]
 
+### Breaking changes
+
+- The v0.2 research package starts with a RoboCasa365 drawer inspection tool. The tabletop runtime, asset pipeline, reference policy, dataset export, evaluation scripts and their environments remain in the [prototype checkout](https://github.com/ZJLi2013/RoboSmith/tree/91083ab9372c11627dc685821f57abf602b664a9). Keep that checkout for existing experiments; there is no automatic format migration.
+
+## Tabletop prototype after v0.1.0 (historical)
+
 ### Added
 
 - The README shows one recorded episode of acceptance families F0, F1 and F5 as a GIF linking to its mp4 in
