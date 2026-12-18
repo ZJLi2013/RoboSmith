@@ -9,7 +9,7 @@ RoboSmith 的长期方向是 **Agentic Simulation**：让 AI 智能体构建可�
 - **v0.2 · 基础框架**：在 Genesis + hipRT 上复用 Eden 的场景、控制和记录能力。用未参与建模的动作对照独立参考，找出仿真在哪些条件下会误判成败，支持离线复判。
 - **v0.3 · Agentic Environment Generation**：智能体根据学习需求生成环境和任务，按用途检查候选，记录验证范围，再根据执行反馈改进练习。
 
-**当前开发版只支持场景描述检查和关节行程测量。** 先落实运行环境，再按[产品架构与版本验收](docs/architecture.md)交付完整框架。
+**当前开发版支持场景描述检查、关节行程测量，以及经 hipRT 渲染 Eden 厨房。** 环境构建与修改、交互与任务复判尚未实现，完整框架按[产品架构与版本验收](docs/architecture.md)交付。
 
 ## 每个版本交付什么
 
@@ -39,6 +39,35 @@ curl -fsSL https://huggingface.co/datasets/Kashu7100/eden_robocasa365/resolve/0d
 Windows PowerShell 请用 `curl.exe`。目标滑轨的声明范围为 `[-0.6, 0.0]` 米。已有文件可用 `--xml kitchen_scene.xml`。若已安装 [Eden](https://github.com/embodied-ai-nexus/Eden)，也可运行 `python -m robotsmith.drawer --eden`，直接从 `Robocasa365Layout001Empty` 预设取资产并核对关节名。预设下载的资产版本可能不同。
 
 在命令后追加 `--qpos 0 -0.2 -0.01` 可试算一组**合成样本**。滑轨距上限最远 0.2 米，最后为 0.01 米。仅凭行程无法证明抓住把手或完成取物。
+
+## 用 hipRT 渲染 Eden 厨房
+
+需要 ROCm GPU（已在 MI325X、ROCm 7.2.4、Python 3.12 上验证）和一份 hipRT_render checkout（尚未公开）。先装平台的 ROCm torch，再装本包的 `sim` extra：
+
+```sh
+python -m venv venv && source venv/bin/activate
+R=https://repo.radeon.com/rocm/manylinux/rocm-rel-7.2.4
+pip install --no-deps "$R/torch-2.11.0%2Brocm7.2.4.lw.git5fbd98f3-cp312-cp312-linux_x86_64.whl" \
+  "$R/triton-3.7.0%2Brocm7.2.4.gitb4e20bbe-cp312-cp312-linux_x86_64.whl" \
+  "$R/torchvision-0.26.0%2Brocm7.2.4.git3d50b215-cp312-cp312-linux_x86_64.whl"
+pip freeze | grep -E '^(torch|torchvision|triton) @' > torch.txt
+PIP_CONSTRAINT=torch.txt pip install "robotsmith[sim]"     # 源码目录中用 ".[sim]"
+bash scripts/setup/hiprt.sh /path/to/hipRT_render           # 首次从源码构建 HIPRT
+source /path/to/hipRT_render/robosmith-hiprt.env
+```
+
+约束文件防止依赖把 ROCm torch 换成 CUDA 版本。`hiprt.sh` 只写 checkout 内的 `third_party/`、`.torch_ext/` 和 env 文件；每个环境用自己的 checkout。
+
+```python
+from robotsmith import runtime
+
+env = runtime.kitchen(seed=0)
+camera = runtime.Camera(env.scene, eye=(1.45, 0.05, 1.45), lookat=(0.66, 0.62, 0.82))
+rgb = camera.render()    # (400, 640, 3) uint8
+camera.reading()         # 后端、Genesis 设备、bridge 路径与单帧耗时
+```
+
+包负责在 GPU 上启动 Genesis 并选用 hipRT。首帧包含场景绑定，首次使用还会编译 bridge（约两分钟）。未 source env 文件时，`render` 抛出 `HiprtUnavailable`，不会改用其他渲染器。
 
 ## 桌面原型
 

@@ -9,7 +9,7 @@ RoboSmith studies **agentic simulation**: how AI agents can build interactive wo
 - **v0.2 · Foundation framework**: Reuse Eden scenes, controllers and recording on Genesis + hipRT. Compare held-out actions against an independent reference, identify conditions where simulation mispredicts success or failure, and rescore trajectories offline.
 - **v0.3 · Agentic Environment Generation**: Agents will generate environments and tasks for a learning need, check candidates for their intended use, document what was verified and refine practice from execution feedback.
 
-**This development version checks scene descriptions and measures joint travel only.** The runtime comes first. See the [architecture and release criteria](docs/architecture.md) for the full sequence.
+**This development version checks scene descriptions, measures joint travel and renders the Eden kitchen through hipRT.** Building and modifying environments, interactions and task rescoring are not implemented yet. See the [architecture and release criteria](docs/architecture.md) for the full sequence.
 
 ## What each release delivers
 
@@ -39,6 +39,35 @@ curl -fsSL https://huggingface.co/datasets/Kashu7100/eden_robocasa365/resolve/0d
 In Windows PowerShell use `curl.exe`. The expected slide range is `[-0.6, 0.0]` metres. For a local copy, pass `--xml kitchen_scene.xml`. With [Eden](https://github.com/embodied-ai-nexus/Eden) installed, `python -m robotsmith.drawer --eden` instead resolves its `Robocasa365Layout001Empty` preset and checks the joint name against its DOFs. The preset may fetch a different asset revision.
 
 Append `--qpos 0 -0.2 -0.01` to try **synthetic** samples. The peak distance from the upper stop is 0.2 m and the final distance is 0.01 m. These numbers alone cannot establish a grasp or a successful retrieval.
+
+## Render the Eden kitchen through hipRT
+
+Needs a ROCm GPU (verified on MI325X, ROCm 7.2.4, Python 3.12) and a hipRT_render checkout (not yet public). Install the platform's ROCm torch first, then this package's `sim` extra:
+
+```sh
+python -m venv venv && source venv/bin/activate
+R=https://repo.radeon.com/rocm/manylinux/rocm-rel-7.2.4
+pip install --no-deps "$R/torch-2.11.0%2Brocm7.2.4.lw.git5fbd98f3-cp312-cp312-linux_x86_64.whl" \
+  "$R/triton-3.7.0%2Brocm7.2.4.gitb4e20bbe-cp312-cp312-linux_x86_64.whl" \
+  "$R/torchvision-0.26.0%2Brocm7.2.4.git3d50b215-cp312-cp312-linux_x86_64.whl"
+pip freeze | grep -E '^(torch|torchvision|triton) @' > torch.txt
+PIP_CONSTRAINT=torch.txt pip install "robotsmith[sim]"     # ".[sim]" from a source checkout
+bash scripts/setup/hiprt.sh /path/to/hipRT_render           # builds HIPRT from source the first time
+source /path/to/hipRT_render/robosmith-hiprt.env
+```
+
+The constraint file keeps a dependency from replacing the ROCm torch with a CUDA build. `hiprt.sh` writes only the checkout's `third_party/`, `.torch_ext/` and env file; give each environment its own checkout.
+
+```python
+from robotsmith import runtime
+
+env = runtime.kitchen(seed=0)
+camera = runtime.Camera(env.scene, eye=(1.45, 0.05, 1.45), lookat=(0.66, 0.62, 0.82))
+rgb = camera.render()    # (400, 640, 3) uint8
+camera.reading()         # backend, Genesis device, bridge path and time per frame
+```
+
+The package starts Genesis on the GPU and selects hipRT. The first frame includes binding the scene, and the first use also compiles the bridge (about two minutes). Without the env file sourced, `render` raises `HiprtUnavailable` instead of switching to another renderer.
 
 ## Tabletop prototype
 
