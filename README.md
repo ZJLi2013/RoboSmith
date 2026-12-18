@@ -11,6 +11,15 @@ RoboSmith studies **agentic simulation**: how AI agents can build interactive wo
 
 **This development version checks scene descriptions and measures joint travel only.** The runtime comes first. See the [architecture and release criteria](docs/architecture.md) for the full sequence.
 
+## What each release delivers
+
+- **Framework**: An installable Python package to build, modify, run and check environments.
+- **Agents**: Tools, skills and workflows for existing coding agents.
+- **Environments**: Versioned, runnable environments and tasks with reference actions, scoring evidence and known limitations.
+- **Research**: Reproducible baselines, evaluation protocols and reports. When a paper is available, link it to the corresponding release and reproduction package.
+
+The [release checklist](docs/architecture.md#四类交付物) specifies how to use and verify each deliverable.
+
 ## Research question: learning from failure
 
 If a robot misses a drawer handle and keeps pulling, can targeted practice help it recover in an unfamiliar kitchen? When simulation sometimes predicts success for a missed grasp, is extra screening worth the cost?
