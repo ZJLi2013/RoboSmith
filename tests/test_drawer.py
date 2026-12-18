@@ -2,7 +2,7 @@
 
 import pytest
 
-from robotsmith.drawer import inspect_drawer
+from robotsmith.drawer import inspect_drawer, openings
 
 
 SLIDE = b'<joint name="f27_stack_1_main_group_1_slidejoint" type="slide" limited="true" range="-0.6 0"/>'
@@ -36,3 +36,21 @@ def test_reject_incompatible_scene(joints):
 def test_reject_invalid_positions(bad):
     with pytest.raises(ValueError, match="positions"):
         inspect_drawer(scene(SLIDE), [0, bad, 0])
+
+
+def test_other_joint_by_name():
+    other = SLIDE.replace(b"f27_stack_1_main_group_1", b"f30_stack_1_main_group_4")
+    assert inspect_drawer(scene(SLIDE + other), joint_name="f30_stack_1_main_group_4_slidejoint")["range_m"] == [-0.6, 0.0]
+
+
+def test_opening_from_calibrated_closed_position():
+    opened = openings([-0.004, -0.152], closed=-0.004, range_m=(-0.6, 0.0))
+    assert opened[0] == 0.0
+    assert opened[1] == pytest.approx(0.148)
+    assert opened[1] < 0.15
+
+
+@pytest.mark.parametrize("positions, closed", [([0.001], 0.0), ([0.0], float("nan")), ([-0.2], -0.61)])
+def test_opening_rejects_readings_outside_range(positions, closed):
+    with pytest.raises(ValueError):
+        openings(positions, closed=closed, range_m=(-0.6, 0.0))

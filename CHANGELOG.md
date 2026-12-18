@@ -4,6 +4,12 @@ All notable user-facing changes are documented here. This project follows Semant
 
 ## [Unreleased]
 
+### Added
+
+- `robotsmith.drawer.openings` measures a simulated drawer's opening from a closed position calibrated in the same
+  run, not from the XML's upper stop, and accepts readings up to 0.1 mm past the declared range.
+  `inspect_drawer(..., joint_name=)` reads any slide of the scene.
+
 ### Breaking changes
 
 - The v0.2 research package starts with a RoboCasa365 drawer inspection tool. The tabletop runtime, asset pipeline, reference policy, dataset export, evaluation scripts and their environments remain in the [prototype checkout](https://github.com/ZJLi2013/RoboSmith/tree/91083ab9372c11627dc685821f57abf602b664a9). Keep that checkout for existing experiments; there is no automatic format migration.
