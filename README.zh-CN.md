@@ -18,7 +18,7 @@ RoboSmith 的长期方向是 **Agentic Simulation**：让 AI 智能体构建可�
 - **Environments**：可执行、带版本的环境与任务，附参考动作、判定依据和已知限制。
 - **Research**：可复现的基线、评测协议与研究报告；有论文时链接对应版本和复现包。
 
-[版本验收规范](docs/acceptance.md)：v0.2 要求两种交互共 12 次执行与离线复判一致；v0.3 固定 20 个生成名额，至少 16 个物理有效、12 个可解入选。完整条件按[四类交付物](docs/architecture.md#四类交付物)分别核验。
+[版本验收目标](docs/acceptance.md)
 
 ## 研究课题：根据失败生成练习
 

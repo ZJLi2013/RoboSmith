@@ -18,7 +18,7 @@ RoboSmith studies **agentic simulation**: how AI agents can build interactive wo
 - **Environments**: Versioned, runnable environments and tasks with reference actions, scoring evidence and known limitations.
 - **Research**: Reproducible baselines, evaluation protocols and reports. When a paper is available, link it to the corresponding release and reproduction package.
 
-The [release criteria](docs/acceptance.md) require matching online and offline verdicts across 12 runs of two interactions for v0.2. For v0.3, at least 16 of 20 fixed slots must yield physically valid candidates and at least 12 must yield accepted, solvable variants. Each of the [four deliverables](docs/architecture.md#四类交付物) has its own checks.
+[Release criteria](docs/acceptance.md)
 
 ## Research question: learning from failure
 
