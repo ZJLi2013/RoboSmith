@@ -6,16 +6,16 @@ RoboSmith studies **agentic simulation**: how AI agents can build interactive wo
 
 ## Roadmap
 
-- **v0.2 · Foundation framework**: Build and modify environments on Genesis + hipRT, inspect action effects, define tasks, rescore trajectories offline and connect external agents. A drawer example will demonstrate the full workflow using Eden scenes and controllers.
-- **v0.3 · Agentic Environment Generation**: Agents will generate environments and tasks for a learning need, screen candidates using the framework and refine them from execution feedback.
+- **v0.2 · Foundation framework**: Reuse Eden scenes, controllers and recording on Genesis + hipRT. Compare held-out actions against an independent reference, identify conditions where simulation mispredicts success or failure, and rescore trajectories offline.
+- **v0.3 · Agentic Environment Generation**: Agents will generate environments and tasks for a learning need, check candidates for their intended use, document what was verified and refine practice from execution feedback.
 
 **This development version checks scene descriptions and measures joint travel only.** The runtime comes first. See the [architecture and release criteria](docs/architecture.md) for the full sequence.
 
 ## Research question: learning from failure
 
-If a robot misses a drawer handle and keeps pulling, can targeted practice help it recover in an unfamiliar kitchen? We plan to compare first-attempt success on unseen scenes against hand-written tasks and random variations at equal total compute cost.
+If a robot misses a drawer handle and keeps pulling, can targeted practice help it recover in an unfamiliar kitchen? When simulation sometimes predicts success for a missed grasp, is extra screening worth the cost?
 
-The [study design](docs/design.md) uses a RoboCasa365 kitchen as the first application, with Fast-RUA as the intended agent.
+The [study design](docs/design.md) uses a RoboCasa365 kitchen as the first application, with Fast-RUA as the intended agent. See [related work and reuse options](docs/related-work.md) for existing implementations and research baselines.
 
 ## Run the first check
 
