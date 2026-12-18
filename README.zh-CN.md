@@ -59,10 +59,15 @@ source /path/to/hipRT_render/robosmith-hiprt.env
 约束文件防止依赖把 ROCm torch 换成 CUDA 版本。`hiprt.sh` 只写 checkout 内的 `third_party/`、`.torch_ext/` 和 env 文件；每个环境用自己的 checkout。
 
 ```python
-from robotsmith import runtime
+from robotsmith import environments as envs
 
-env = runtime.kitchen(seed=0)
-rgb = env.get_camera("overview").render_rgb()    # (1, 400, 640, 3) uint8，由 hipRT 绘制
+state = envs.drawer_initial_state()                  # 抽屉案例：方块在关闭的顶层抽屉里
+variant, change = envs.vary(state, "objects.cube.pos", (0.52, 0.48, 0.762))
+variant.save("variant.json")                         # 之后用 envs.InitialState.load(...) 重建
+
+built = envs.build(variant)                          # 一个进程建一个环境
+print(built.check().valid)                           # 静置 1 s，位置误差 ≤ 2 mm，资产摘要相符
+rgb = built.env.get_camera("overview").render_rgb()  # (1, 400, 640, 3) uint8，由 hipRT 绘制
 ```
 
 包负责在 GPU 上启动 Genesis，并把环境里的每个相机绑定到 hipRT，`render_rgb`、录像和相机观测都是相机当前位姿下的 hipRT 帧。不提供深度、分割和法线。首帧包含场景绑定，首次使用还会编译 bridge（约两分钟）。未 source env 文件时，`render_rgb` 抛出 `HiprtUnavailable`，不会改用其他渲染器。

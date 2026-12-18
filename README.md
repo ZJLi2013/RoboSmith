@@ -59,10 +59,15 @@ source /path/to/hipRT_render/robosmith-hiprt.env
 The constraint file keeps a dependency from replacing the ROCm torch with a CUDA build. `hiprt.sh` writes only the checkout's `third_party/`, `.torch_ext/` and env file; give each environment its own checkout.
 
 ```python
-from robotsmith import runtime
+from robotsmith import environments as envs
 
-env = runtime.kitchen(seed=0)
-rgb = env.get_camera("overview").render_rgb()    # (1, 400, 640, 3) uint8, drawn by hipRT
+state = envs.drawer_initial_state()                  # the drawer case: block in the closed top drawer
+variant, change = envs.vary(state, "objects.cube.pos", (0.52, 0.48, 0.762))
+variant.save("variant.json")                         # rebuild later with envs.InitialState.load(...)
+
+built = envs.build(variant)                          # one environment per process
+print(built.check().valid)                           # settled 1 s, positions within 2 mm, asset digest matches
+rgb = built.env.get_camera("overview").render_rgb()  # (1, 400, 640, 3) uint8, drawn by hipRT
 ```
 
 The package starts Genesis on the GPU and binds every camera of the environment to hipRT, so `render_rgb`, recordings and camera observations are hipRT frames at the camera's current pose. Depth, segmentation and normals are not available. The first frame includes binding the scene, and the first use also compiles the bridge (about two minutes). Without the env file sourced, `render_rgb` raises `HiprtUnavailable` instead of switching to another renderer.
