@@ -9,6 +9,12 @@ All notable user-facing changes are documented here. This project follows Semant
 - `robotsmith.drawer.openings` measures a simulated drawer's opening from a closed position calibrated in the same
   run, not from the XML's upper stop, and accepts readings up to 0.1 mm past the declared range.
   `inspect_drawer(..., joint_name=)` reads any slide of the scene.
+- `robotsmith.runtime` starts Genesis on the GPU and builds the Eden RoboCasa365 kitchen (`kitchen(seed)`) whose
+  cameras render RGB through hipRT_render (`use_hiprt` binds one Genesis camera). Without hipRT_render, `render_rgb`
+  raises `HiprtUnavailable`; it never falls back to the rasterizer. The `sim` extra pins `eden-world==0.1.3` and
+  `genesis-world==1.5.1`.
+- `scripts/setup/hiprt.sh` builds HIPRT into a hipRT_render checkout and writes the env file to source before
+  rendering.
 
 ### Breaking changes
 
