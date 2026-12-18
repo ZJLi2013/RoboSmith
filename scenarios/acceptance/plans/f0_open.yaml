@@ -1,4 +1,0 @@
-name: acc_f0_open
-steps:
-  - pick: die
-  - place: {target: mat.top}

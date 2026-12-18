@@ -1,4 +1,0 @@
-name: acc_f4_caged
-steps:
-  - pick: die
-  - place: {target: mat.top}

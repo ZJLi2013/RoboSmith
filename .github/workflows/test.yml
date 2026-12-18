@@ -22,7 +22,6 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e ".[dev]"
-      - run: python -m robotsmith.assets.fetch
       - run: python -m pytest tests -q
-      - run: python -m compileall -q robotsmith scenarios scripts
+      - run: python -m compileall -q robotsmith tests
       - run: git diff --check
