@@ -62,12 +62,10 @@ The constraint file keeps a dependency from replacing the ROCm torch with a CUDA
 from robotsmith import runtime
 
 env = runtime.kitchen(seed=0)
-camera = runtime.Camera(env.scene, eye=(1.45, 0.05, 1.45), lookat=(0.66, 0.62, 0.82))
-rgb = camera.render()    # (400, 640, 3) uint8
-camera.reading()         # backend, Genesis device, bridge path and time per frame
+rgb = env.get_camera("overview").render_rgb()    # (1, 400, 640, 3) uint8, drawn by hipRT
 ```
 
-The package starts Genesis on the GPU and selects hipRT. The first frame includes binding the scene, and the first use also compiles the bridge (about two minutes). Without the env file sourced, `render` raises `HiprtUnavailable` instead of switching to another renderer.
+The package starts Genesis on the GPU and binds every camera of the environment to hipRT, so `render_rgb`, recordings and camera observations are hipRT frames at the camera's current pose. Depth, segmentation and normals are not available. The first frame includes binding the scene, and the first use also compiles the bridge (about two minutes). Without the env file sourced, `render_rgb` raises `HiprtUnavailable` instead of switching to another renderer.
 
 ## Tabletop prototype
 

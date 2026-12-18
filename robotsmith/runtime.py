@@ -1,23 +1,24 @@
-"""Genesis + hipRT runtime: Genesis on the GPU, the Eden RoboCasa365 kitchen, cameras rendered through hipRT.
+"""Genesis + hipRT runtime: Genesis on the GPU, the Eden RoboCasa365 kitchen, its cameras rendered through hipRT.
 
     from robotsmith import runtime
 
     env = runtime.kitchen(seed=0)
-    camera = runtime.Camera(env.scene, eye=(1.45, 0.05, 1.45), lookat=(0.66, 0.62, 0.82))
-    rgb = camera.render()          # (400, 640, 3) uint8
-    camera.reading()               # backend, Genesis device, bridge, frames and time per frame
+    rgb = env.get_camera("overview").render_rgb()     # hipRT frame, (1, 400, 640, 3) uint8
 
-Rendering goes through hipRT_render only. Without an importable checkout ``Camera.render`` raises
-``HiprtUnavailable``; it never falls back to Genesis' own camera.
+The cameras of an environment built here render RGB through hipRT_render only. Without an importable checkout
+``render_rgb`` raises ``HiprtUnavailable``; it never falls back to Genesis' rasterizer. Genesis cameras that
+RoboSmith did not build keep Genesis' own rendering.
 """
 
 from __future__ import annotations
 
 import math
-import time
+import types
 
 ROBOT_BASE_POS = (0.95, 1.05, 0.912)
 ROBOT_BASE_YAW = math.atan2(0.5 - 1.05, 0.72 - 0.95)
+OVERVIEW = {"cam_pos": (1.45, 0.05, 1.45), "cam_lookat": (0.66, 0.62, 0.82), "cam_resolution": (640, 400),
+            "cam_fov": 55.0}
 
 
 class HiprtUnavailable(ImportError):
@@ -40,11 +41,12 @@ def init() -> None:
 
 
 def kitchen(seed: int = 0):
-    """The Eden ``Robocasa365Layout001Style001`` kitchen with a Panda in front of the drawer stack, reset with ``seed``."""
+    """The Eden ``Robocasa365Layout001Style001`` kitchen with a Panda in front of the drawer stack and an ``overview``
+    camera, reset with ``seed``. Every camera of the environment renders through hipRT."""
     init()
     from eden import terminations
     from eden.envs.base import env_class_for_config
-    from eden.options.camera import CamerasOptions
+    from eden.options.camera import CameraOptions, CamerasOptions
     from eden.options.entities import PlaneOptions
     from eden.options.objects.robocasa365 import Robocasa365Layout001Style001
     from eden.tasks.robosuite.common import (
@@ -86,57 +88,59 @@ def kitchen(seed: int = 0):
             timeout=DoneTerm.configure(func=terminations.time_out, time_out=True)
         ),
         event_options=EventManagerOptions(),
-        cameras_options=CamerasOptions(),
+        cameras_options=CamerasOptions(overview=CameraOptions(**OVERVIEW)),
         runner_options=ppo_runner_options("robosmith_kitchen"),
     )
     env = env_class_for_config(config).from_config(config, show_viewer=False, eval_mode=True)
     env.build()
+    for name, camera in env.cameras.items():
+        if camera._cam is None:
+            raise NotImplementedError(f"camera {name!r} uses Genesis' sensor backend, which hipRT does not render")
+        use_hiprt(camera._cam)
     env.reset(seed=seed)
     return env
 
 
-class Camera:
-    """A pinhole camera on a built Genesis scene, rendered by hipRT_render's ``HiprtRenderer``.
+def use_hiprt(camera) -> None:
+    """Render this Genesis camera's RGB through hipRT from now on, at its pose of each call. Other cameras keep
+    Genesis' rendering; binding the same camera again changes nothing."""
+    if "render" in vars(camera):
+        return
+    camera._robosmith_hiprt = None
+    camera.render = types.MethodType(_render_through_hiprt, camera)
 
-    The renderer binds to the scene on the first ``render`` and is kept, so the first frame carries the bind.
-    """
 
-    def __init__(self, scene, eye, lookat, up=(0.0, 0.0, 1.0), fov_deg: float = 55.0,
-                 resolution: tuple[int, int] = (640, 400)):
-        self.scene = scene
-        self.view = (tuple(eye), tuple(lookat), tuple(up))
-        self.fov_deg = float(fov_deg)
-        self.resolution = (int(resolution[0]), int(resolution[1]))
-        self._renderer = None
-        self._frames = 0
-        self._seconds = 0.0
+def _render_through_hiprt(camera, rgb=True, depth=False, segmentation=False, colorize_seg=False, normal=False,
+                          antialiasing=False, force_render=False):
+    if depth or segmentation or normal:
+        raise NotImplementedError("hipRT renders RGB only; depth, segmentation and normals are not available")
+    if not rgb:
+        return None, None, None, None
+    pos, lookat, up = (_rows(v) for v in (camera.pos, camera.lookat, camera.up))
+    if len(pos) > 1:
+        raise NotImplementedError("hipRT renders one environment; this camera sees several")
+    view = (pos[0], lookat[0], up[0])
+    if camera._robosmith_hiprt is None:
+        HiprtRenderer = _hiprt_renderer_class()
+        camera._robosmith_hiprt = HiprtRenderer(*view, fovy_deg=camera.fov, resolution=camera.res,
+                                                path_samples=1).bind(camera._visualizer.scene)
+    frame = to_rgb8(camera._robosmith_hiprt.render_views([view])[0])
+    batched = getattr(camera.pos, "ndim", 1) == 2
+    return (frame[None] if batched else frame), None, None, None
 
-    def render(self) -> np.ndarray:
-        """RGB ``uint8`` of shape (height, width, 3) at the scene's current state."""
-        started = time.perf_counter()
-        if self._renderer is None:
-            HiprtRenderer = _hiprt_renderer_class()
-            self._renderer = HiprtRenderer(*self.view, fovy_deg=self.fov_deg, resolution=self.resolution,
-                                           path_samples=1).bind(self.scene)
-        image = self._renderer.render_views([self.view])[0]
-        import numpy as np
 
-        rgb = (image.detach().float().cpu().numpy() * 255.0).round().clip(0, 255).astype(np.uint8)
-        self._frames += 1
-        self._seconds += time.perf_counter() - started
-        return rgb
+def to_rgb8(image):
+    """hipRT display values in [0, 1] as an RGB ``uint8`` array."""
+    import numpy as np
 
-    def reading(self) -> dict:
-        """The backend that drew the frames, where Genesis runs, the hipRT bridge loaded, and frame timing."""
-        import genesis as gs
+    if hasattr(image, "detach"):
+        image = image.detach().float().cpu().numpy()
+    return (np.asarray(image) * 255.0).round().clip(0, 255).astype(np.uint8)
 
-        reading = {"backend": "hiprt", "genesis_device": str(gs.device), "frames": self._frames,
-                   "ms_per_frame": round(self._seconds * 1000.0 / self._frames, 2) if self._frames else None}
-        if self._renderer is not None:
-            from instinct_render.core import _ext
 
-            reading["bridge_file"] = getattr(_ext(), "__file__", None)
-        return reading
+def _rows(value) -> list[tuple[float, ...]]:
+    flat = [float(x) for x in (value.reshape(-1) if hasattr(value, "reshape") else value)]
+    return [tuple(flat[i:i + 3]) for i in range(0, len(flat), 3)]
 
 
 def _hiprt_renderer_class():

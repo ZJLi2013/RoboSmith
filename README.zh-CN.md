@@ -62,12 +62,10 @@ source /path/to/hipRT_render/robosmith-hiprt.env
 from robotsmith import runtime
 
 env = runtime.kitchen(seed=0)
-camera = runtime.Camera(env.scene, eye=(1.45, 0.05, 1.45), lookat=(0.66, 0.62, 0.82))
-rgb = camera.render()    # (400, 640, 3) uint8
-camera.reading()         # 后端、Genesis 设备、bridge 路径与单帧耗时
+rgb = env.get_camera("overview").render_rgb()    # (1, 400, 640, 3) uint8，由 hipRT 绘制
 ```
 
-包负责在 GPU 上启动 Genesis 并选用 hipRT。首帧包含场景绑定，首次使用还会编译 bridge（约两分钟）。未 source env 文件时，`render` 抛出 `HiprtUnavailable`，不会改用其他渲染器。
+包负责在 GPU 上启动 Genesis，并把环境里的每个相机绑定到 hipRT，`render_rgb`、录像和相机观测都是相机当前位姿下的 hipRT 帧。不提供深度、分割和法线。首帧包含场景绑定，首次使用还会编译 bridge（约两分钟）。未 source env 文件时，`render_rgb` 抛出 `HiprtUnavailable`，不会改用其他渲染器。
 
 ## 桌面原型
 
