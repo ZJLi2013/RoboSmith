@@ -11,4 +11,6 @@ readme = "README.md"
 license = "Apache-2.0"
 
 [project.optional-dependencies]
+# torch comes from the ROCm wheels of the platform and hipRT_render from a user checkout (README).
+sim = ["eden-world==0.1.3", "genesis-world==1.5.1"]
 dev = ["pytest>=8"]
