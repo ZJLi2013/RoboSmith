@@ -27,6 +27,8 @@ from robotsmith import runtime
 
 POSITION_TOL_M = 0.002
 DRIFT_TOL_M = 0.002
+#: Eden resets an environment when its episode runs out; the drawer's take-out routine takes about 70 s.
+EPISODE_S = 120.0
 KITCHEN = "kitchen"
 OVERVIEW = {"cam_pos": (1.45, 0.05, 1.45), "cam_lookat": (0.66, 0.62, 0.82), "cam_resolution": (640, 400),
             "cam_fov": 55.0}
@@ -235,7 +237,7 @@ def build(state: InitialState) -> Built:
                                 color=(0.8, 0.1, 0.1, 1.0))
                for name, o in state.objects.items()}
     config = RobosuiteTaskConfig(
-        env_options=robosuite_env_options(1, episode_length_s=60.0, max_collision_pairs=200,
+        env_options=robosuite_env_options(1, episode_length_s=EPISODE_S, max_collision_pairs=200,
                                           multiplier_collision_broad_phase=24),
         scene_options=SceneOptions(robot=rig, plane=PlaneOptions(),
                                    mount=rethink_mount(state.robot_base_pos, base_quat), **{KITCHEN: room}, **objects),
