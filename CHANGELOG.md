@@ -6,6 +6,12 @@ All notable user-facing changes are documented here. This project follows Semant
 
 ### Added
 
+- `robotsmith.interactions.run(built, action, out)` checks the initial state, runs an Eden scripted routine from it and
+  writes `trajectory.npz` (frame 0 before the first action, then one frame per control step) and `recording.json`
+  (unit and source of every field, the check, versions, the routine's trace, and whether it finished, timed out or
+  was reset); `load` refuses a changed trajectory or a field without a unit. `robotsmith.drawer.TAKE_OUT` and
+  `OPEN_CLOSE` are the drawer case's two actions, and `drawer.responses` reads the opening, the block's displacement
+  and the contacts from a recording alone. `numpy` is now a dependency, and an environment's episode lasts 120 s.
 - `robotsmith.drawer.openings` measures a simulated drawer's opening from a closed position calibrated in the same
   run, not from the XML's upper stop, and accepts readings up to 0.1 mm past the declared range.
   `inspect_drawer(..., joint_name=)` reads any slide of the scene.

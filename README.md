@@ -9,7 +9,7 @@ RoboSmith studies **agentic simulation**: how AI agents can build interactive wo
 - **v0.2 · Foundation framework**: Reuse Eden scenes, controllers and recording on Genesis + hipRT. Compare held-out actions against an independent reference, identify conditions where simulation mispredicts success or failure, and rescore trajectories offline.
 - **v0.3 · Agentic Environment Generation**: Agents will generate environments and tasks for a learning need, check candidates for their intended use, document what was verified and refine practice from execution feedback.
 
-**This development version checks scene descriptions, measures joint travel and renders the Eden kitchen through hipRT.** Building and modifying environments, interactions and task rescoring are not implemented yet. See the [architecture and release criteria](docs/architecture.md) for the full sequence.
+**This development version renders the Eden kitchen through hipRT, builds and modifies environments from explicit initial states, and records actions from one initial state with units and sources.** Task rescoring and external policies are not implemented yet. See the [architecture and release criteria](docs/architecture.md) for the full sequence.
 
 ## What each release delivers
 
@@ -71,6 +71,19 @@ rgb = built.env.get_camera("overview").render_rgb()  # (1, 400, 640, 3) uint8, d
 ```
 
 The package starts Genesis on the GPU and binds every camera of the environment to hipRT, so `render_rgb`, recordings and camera observations are hipRT frames at the camera's current pose. Depth, segmentation and normals are not available. The first frame includes binding the scene, and the first use also compiles the bridge (about two minutes). Without the env file sourced, `render_rgb` raises `HiprtUnavailable` instead of switching to another renderer.
+
+Run an action from a built environment and read its responses back from the files alone:
+
+```python
+from robotsmith import drawer, environments as envs, interactions
+
+built = envs.build(envs.drawer_initial_state())
+interactions.run(built, drawer.TAKE_OUT, "take_out-1")   # checks the initial state first; drawer.OPEN_CLOSE is the control
+rec = interactions.load("take_out-1")                    # trajectory.npz + recording.json, every field with unit and source
+print(drawer.responses(rec))                             # opening peak / final [m], block displacement [m], contacts
+```
+
+`TAKE_OUT` opens the top drawer, puts the block on the counter and closes the drawer; `OPEN_CLOSE` opens and closes it the same way. Both read the simulator's handle and block poses, and neither carries a success label.
 
 ## Tabletop prototype
 

@@ -9,6 +9,7 @@ description = "Build and test interactive simulations for robot learning"
 requires-python = ">=3.10"
 readme = "README.md"
 license = "Apache-2.0"
+dependencies = ["numpy"]
 
 [project.optional-dependencies]
 # torch comes from the ROCm wheels of the platform and hipRT_render from a user checkout (README).
