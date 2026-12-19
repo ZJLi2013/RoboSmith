@@ -9,7 +9,7 @@ RoboSmith 的长期方向是 **Agentic Simulation**：让 AI 智能体构建可�
 - **v0.2 · 基础框架**：在 Genesis + hipRT 上复用 Eden 的场景、控制和记录能力。用未参与建模的动作对照独立参考，找出仿真在哪些条件下会误判成败，支持离线复判。
 - **v0.3 · Agentic Environment Generation**：智能体根据学习需求生成环境和任务，按用途检查候选，记录验证范围，再根据执行反馈改进练习。
 
-**当前开发版支持场景描述检查、关节行程测量，以及经 hipRT 渲染 Eden 厨房。** 环境构建与修改、交互与任务复判尚未实现，完整框架按[产品架构与版本验收](docs/architecture.md)交付。
+**当前开发版支持经 hipRT 渲染 Eden 厨房、从显式初态构建与修改环境，以及从同一初态执行动作并记录带单位和来源的响应。** 任务复判与外部策略接入尚未实现，完整框架按[产品架构与版本验收](docs/architecture.md)交付。
 
 ## 每个版本交付什么
 
@@ -71,6 +71,19 @@ rgb = built.env.get_camera("overview").render_rgb()  # (1, 400, 640, 3) uint8，
 ```
 
 包负责在 GPU 上启动 Genesis，并把环境里的每个相机绑定到 hipRT，`render_rgb`、录像和相机观测都是相机当前位姿下的 hipRT 帧。不提供深度、分割和法线。首帧包含场景绑定，首次使用还会编译 bridge（约两分钟）。未 source env 文件时，`render_rgb` 抛出 `HiprtUnavailable`，不会改用其他渲染器。
+
+从构建好的环境执行一组动作，只凭文件读回响应：
+
+```python
+from robotsmith import drawer, environments as envs, interactions
+
+built = envs.build(envs.drawer_initial_state())
+interactions.run(built, drawer.TAKE_OUT, "take_out-1")   # 先核对初态；drawer.OPEN_CLOSE 是对照动作
+rec = interactions.load("take_out-1")                    # trajectory.npz + recording.json，每个字段带单位和来源
+print(drawer.responses(rec))                             # 开度峰值与终值 [m]、方块位移 [m]、接触
+```
+
+`TAKE_OUT` 拉开顶层抽屉、把方块放到台面再关回；`OPEN_CLOSE` 以同样方式开关抽屉。两者都读取仿真里的把手与方块位姿，都不带成功标签。
 
 ## 桌面原型
 
