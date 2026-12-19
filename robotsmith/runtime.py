@@ -1,25 +1,18 @@
-"""Genesis + hipRT runtime: Genesis on the GPU, the Eden RoboCasa365 kitchen, its cameras rendered through hipRT.
+"""Genesis + hipRT runtime: Genesis on the GPU and cameras rendered through hipRT.
 
     from robotsmith import runtime
 
-    env = runtime.kitchen(seed=0)
-    rgb = env.get_camera("overview").render_rgb()     # hipRT frame, (1, 400, 640, 3) uint8
+    runtime.init()                      # Genesis on the GPU, Genesis 1.5 adapted to hipRT_render v15
+    runtime.use_hiprt(genesis_camera)   # this camera's RGB now comes from hipRT
 
-The cameras of an environment built here render RGB through hipRT_render only. Without an importable checkout
-``render_rgb`` raises ``HiprtUnavailable``; it never falls back to Genesis' rasterizer. Genesis cameras that
-RoboSmith did not build keep Genesis' own rendering.
+``robotsmith.environments.build`` does both for every camera of the environments it builds. A bound camera renders
+RGB through hipRT_render only: without an importable checkout it raises ``HiprtUnavailable`` and never falls back to
+Genesis' rasterizer. Genesis cameras that were not bound keep Genesis' own rendering.
 """
 
 from __future__ import annotations
 
-import math
 import types
-
-ROBOT_BASE_POS = (0.95, 1.05, 0.912)
-ROBOT_BASE_YAW = math.atan2(0.5 - 1.05, 0.72 - 0.95)
-OVERVIEW = {"cam_pos": (1.45, 0.05, 1.45), "cam_lookat": (0.66, 0.62, 0.82), "cam_resolution": (640, 400),
-            "cam_fov": 55.0}
-
 
 class HiprtUnavailable(ImportError):
     """hipRT_render cannot be imported, so no camera can render."""
@@ -38,67 +31,6 @@ def init() -> None:
     if not hasattr(RigidSolver, "update_vgeoms"):
         # hipRT_render v15 calls the Genesis 1.4 refresh; Genesis 1.5 refreshes inside get_vgeoms_pose itself.
         RigidSolver.update_vgeoms = lambda self: None
-
-
-def kitchen(seed: int = 0):
-    """The Eden ``Robocasa365Layout001Style001`` kitchen with a Panda in front of the drawer stack and an ``overview``
-    camera, reset with ``seed``. Every camera of the environment renders through hipRT."""
-    init()
-    from eden import terminations
-    from eden.envs.base import env_class_for_config
-    from eden.options.camera import CameraOptions, CamerasOptions
-    from eden.options.entities import PlaneOptions
-    from eden.options.objects.robocasa365 import Robocasa365Layout001Style001
-    from eden.tasks.robosuite.common import (
-        arm_actions,
-        policy_and_critic,
-        ppo_runner_options,
-        proprio_observations,
-        rethink_mount,
-        robosuite_env_options,
-        RobosuiteTaskConfig,
-        yaw_quat,
-    )
-    from eden.tasks.robosuite.rigs import panda_rig
-    from eden.terms import DoneTerm
-    from eden.utils.configs import (
-        ActionManagerOptions,
-        EventManagerOptions,
-        MetricManagerOptions,
-        RewardManagerOptions,
-        SceneOptions,
-        TerminationManagerOptions,
-    )
-
-    base_quat = yaw_quat(ROBOT_BASE_YAW)
-    rig = panda_rig("robot", ROBOT_BASE_POS, base_quat)
-    room = Robocasa365Layout001Style001(is_support_enabled=False)
-    room.is_articulated = True
-    room.default_dofs_pos = dict.fromkeys(room.dofs_name, 0.0)
-    config = RobosuiteTaskConfig(
-        env_options=robosuite_env_options(1, episode_length_s=60.0, max_collision_pairs=200,
-                                          multiplier_collision_broad_phase=24),
-        scene_options=SceneOptions(robot=rig, plane=PlaneOptions(), mount=rethink_mount(ROBOT_BASE_POS, base_quat),
-                                   kitchen=room),
-        observation_options=policy_and_critic(proprio_observations(rig)),
-        action_options=ActionManagerOptions(**arm_actions(rig)),
-        metric_options=MetricManagerOptions(),
-        reward_options=RewardManagerOptions(),
-        termination_options=TerminationManagerOptions(
-            timeout=DoneTerm.configure(func=terminations.time_out, time_out=True)
-        ),
-        event_options=EventManagerOptions(),
-        cameras_options=CamerasOptions(overview=CameraOptions(**OVERVIEW)),
-        runner_options=ppo_runner_options("robosmith_kitchen"),
-    )
-    env = env_class_for_config(config).from_config(config, show_viewer=False, eval_mode=True)
-    env.build()
-    for name, camera in env.cameras.items():
-        if camera._cam is None:
-            raise NotImplementedError(f"camera {name!r} uses Genesis' sensor backend, which hipRT does not render")
-        use_hiprt(camera._cam)
-    env.reset(seed=seed)
-    return env
 
 
 def use_hiprt(camera) -> None:
